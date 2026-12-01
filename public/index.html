@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f8f5">
+  <meta name="description" content="A simple, self-hosted video link downloader for Facebook, TikTok, and Instagram.">
+  <title>ClipDrop — Save a video</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="https://unpkg.com/htmx.org@2.0.4" defer></script>
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="ClipDrop home"><span class="brand-mark" aria-hidden="true">c</span><span>clipdrop</span></a>
+    <a class="top-link" href="#how-it-works">How it works <span aria-hidden="true">↗</span></a>
+  </header>
+  <main>
+    <section class="hero" aria-labelledby="page-title">
+      <div class="eyebrow"><span class="live-dot"></span> YOUR VIDEO, ONE LINK AWAY</div>
+      <h1 id="page-title">Keep the videos<br>you <span>love.</span></h1>
+      <p class="intro">Paste a public video link below. We’ll get it ready to save in a moment.</p>
+      <div class="platform-list" aria-label="Supported platforms">
+        <span class="platform facebook"><span class="platform-icon">f</span> Facebook</span>
+        <span class="platform tiktok"><span class="platform-icon">♪</span> TikTok</span>
+        <span class="platform instagram"><span class="platform-icon">◎</span> Instagram</span>
+      </div>
+    </section>
+
+    <section class="download-card" aria-label="Download a video">
+      <div class="card-label"><span class="link-icon" aria-hidden="true">↗</span><span>VIDEO LINK</span></div>
+      <form id="download-form" hx-post="/download" hx-target="#result" hx-swap="innerHTML" hx-indicator="#loading">
+        <label class="sr-only" for="video-url">Paste a video link</label>
+        <div class="input-wrap"><input id="video-url" name="url" type="url" inputmode="url" autocomplete="url" placeholder="Paste your video link here..." required maxlength="2048"><button class="clear-btn" id="clear-button" type="button" aria-label="Clear link" title="Clear link">×</button></div>
+        <div class="form-actions"><p class="privacy-note"><span aria-hidden="true">⌑</span> Links stay private. We don’t keep your downloads.</p><div class="action-buttons"><button class="paste-btn" id="paste-button" type="button"><span aria-hidden="true">▣</span> Paste</button><button class="submit-btn" type="submit"><span>Get video</span><span aria-hidden="true">→</span></button></div></div>
+      </form>
+      <div id="loading" class="htmx-indicator loading" role="status"><span class="spinner"></span> Getting your video ready…</div>
+      <div id="result" aria-live="polite"></div>
+      <noscript><p class="noscript-note">JavaScript is required to submit a video link.</p></noscript>
+    </section>
+
+    <section class="how" id="how-it-works">
+      <div class="section-heading"><span class="eyebrow">THREE LITTLE STEPS</span><h2>Couldn’t be simpler.</h2></div>
+      <div class="steps"><article class="step"><span class="step-number">01</span><h3>Copy a link</h3><p>Find a public video on one of the supported platforms.</p></article><article class="step"><span class="step-number">02</span><h3>Drop it here</h3><p>Paste the link above, or type it in. We’ll take it from there.</p></article><article class="step"><span class="step-number">03</span><h3>Save your video</h3><p>Download the video file to your device and enjoy it offline.</p></article></div>
+    </section>
+    <p class="notice-legal">Please only download videos you own or have permission to save. Respect creators’ rights and each platform’s terms.</p>
+  </main>
+  <footer><a class="brand footer-brand" href="/"><span class="brand-mark" aria-hidden="true">c</span><span>clipdrop</span></a><span>Made for the moments worth keeping.</span></footer>
+</body>
+</html>
