@@ -77,6 +77,12 @@ function runYtDlp(url, outputBase) {
     const args = ['--no-playlist', '--no-warnings', '--no-progress', '--restrict-filenames',
       '--max-filesize', `${Number(process.env.MAX_DOWNLOAD_MB || 500)}M`,
       '-o', `${outputBase}.%(ext)s`, url];
+    if (process.env.YTDLP_COOKIES_FILE) {
+      args.splice(-1, 0, '--cookies', process.env.YTDLP_COOKIES_FILE);
+    }
+    if (process.env.YTDLP_USER_AGENT) {
+      args.splice(-1, 0, '--user-agent', process.env.YTDLP_USER_AGENT);
+    }
     const child = spawn('yt-dlp', args, { stdio: ['ignore', 'ignore', 'pipe'] });
     let stderr = '';
     const timer = setTimeout(() => child.kill('SIGKILL'), TIMEOUT_MS);
@@ -120,7 +126,9 @@ app.post('/download', downloadLimiter, async (req, res) => {
     logEvent('error', 'download_failed', {
       id, platform: parsed.platform, durationMs: Date.now() - startedAt, error: safeError.slice(0, 4000)
     });
-    const detail = raw.includes('timed out') ? 'The download took too long. Try a shorter video.' :
+    const detail = parsed.platform === 'instagram' && /HTTP Error 429|Too Many Requests/i.test(raw) ?
+      'Instagram is temporarily rate-limiting this server (HTTP 429). Wait before retrying. If it persists, solve any Instagram challenge from the same server IP, export fresh cookies, and configure YTDLP_COOKIES_FILE. A matching browser user agent can also help.' :
+      raw.includes('timed out') ? 'The download took too long. Try a shorter video.' :
       raw.includes('exceeds') ? raw : raw.replace(/\x1b\[[0-9;]*m/g, '').split('\n').map((line) => line.trim()).filter(Boolean).slice(-3).join(' ').slice(0, 500) || 'No details were returned by yt-dlp.';
     return res.status(200).send(`<div class="notice error" role="alert"><strong>Could not download this video.</strong><p>${escapeHtml(detail)}</p><span class="error-reference">Error reference: ${id}</span></div>`);
   }
@@ -145,4 +153,4 @@ setInterval(() => {
   }
 }, 5 * 60 * 1000).unref();
 
-app.listen(PORT, '0.0.0.0', () => console.log(`ClipDrop listening on port ${PORT}`));
+app.listen(PORT, '0.0.0.0', () => console.log(`FetchVid listening on port ${PORT}`));

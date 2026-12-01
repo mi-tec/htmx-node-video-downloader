@@ -9,6 +9,8 @@ services:
       PORT: 3000
       MAX_DOWNLOAD_MB: ${MAX_DOWNLOAD_MB:-500}
       DOWNLOAD_TIMEOUT_SECONDS: ${DOWNLOAD_TIMEOUT_SECONDS:-900}
+      YTDLP_COOKIES_FILE: ${YTDLP_COOKIES_FILE:-}
+      YTDLP_USER_AGENT: ${YTDLP_USER_AGENT:-}
     restart: unless-stopped
     init: true
     read_only: true

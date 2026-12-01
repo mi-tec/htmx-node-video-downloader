@@ -1,6 +1,6 @@
-# ClipDrop
+# FetchVid
 
-ClipDrop is a small, self-hosted video link downloader with a responsive HTMX interface and a Node.js backend. It accepts public video links from Facebook, TikTok, and Instagram, then uses [yt-dlp](https://github.com/yt-dlp/yt-dlp) to retrieve a video file.
+FetchVid is a small, self-hosted video link downloader with a responsive HTMX interface and a Node.js backend. It accepts public video links from Facebook, TikTok, and Instagram, then uses [yt-dlp](https://github.com/yt-dlp/yt-dlp) to retrieve a video file.
 
 ## Features
 

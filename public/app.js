@@ -1,3 +1,26 @@
+const themeButtons = document.querySelectorAll('[data-theme-choice]');
+const themeColor = document.querySelector('meta[name="theme-color"]');
+const themeStorageKey = 'fetchvid-theme';
+
+function applyTheme(theme, save = true) {
+  const selectedTheme = theme === 'black' ? 'black' : 'white';
+  document.documentElement.dataset.theme = selectedTheme;
+  themeColor.content = selectedTheme === 'black' ? '#090a0e' : '#f4f5f7';
+  themeButtons.forEach((button) => {
+    button.setAttribute('aria-pressed', String(button.dataset.themeChoice === selectedTheme));
+  });
+  if (save) {
+    try { localStorage.setItem(themeStorageKey, selectedTheme); } catch {}
+  }
+}
+
+let savedTheme = 'white';
+try { savedTheme = localStorage.getItem(themeStorageKey) || 'white'; } catch {}
+applyTheme(savedTheme, false);
+themeButtons.forEach((button) => {
+  button.addEventListener('click', () => applyTheme(button.dataset.themeChoice));
+});
+
 const input = document.querySelector('#video-url');
 const form = document.querySelector('#download-form');
 
