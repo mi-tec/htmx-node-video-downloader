@@ -8,7 +8,7 @@
     "start": "node server.js",
     "dev": "NODE_ENV=development node --watch server.js"
   },
-  "engines": { "node": ">=20" },
+  "engines": { "node": ">=26.14.0" },
   "dependencies": {
     "express": "^4.21.2",
     "helmet": "^8.0.0",

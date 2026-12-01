@@ -36,7 +36,7 @@ Settings can be placed in a `.env` file (see `.env.example`): `PORT`, `MAX_DOWNL
 
 ## Run locally
 
-Requirements: Node.js 20+, Python/pip with `yt-dlp` installed, and FFmpeg for merging formats.
+Requirements: Node.js 26.14.0 LTS or later, Python/pip with `yt-dlp` installed, and FFmpeg for merging formats.
 
 ```sh
 npm install

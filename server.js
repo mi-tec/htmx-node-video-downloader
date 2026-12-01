@@ -12,15 +12,33 @@ const MAX_BYTES = Number(process.env.MAX_DOWNLOAD_MB || 500) * 1024 * 1024;
 const TIMEOUT_MS = Number(process.env.DOWNLOAD_TIMEOUT_SECONDS || 900) * 1000;
 const TEMP_DIR = '/tmp/clipdrop';
 const downloads = new Map();
-const ALLOWED_HOSTS = new Set([
-  'facebook.com', 'fb.watch', 'tiktok.com', 'instagram.com'
+const PLATFORM_HOSTS = new Map([
+  ['facebook', ['facebook.com', 'www.facebook.com', 'm.facebook.com', 'web.facebook.com', 'fb.watch']],
+  ['tiktok', ['tiktok.com', 'www.tiktok.com', 'm.tiktok.com', 'vm.tiktok.com', 'vt.tiktok.com']],
+  ['instagram', ['instagram.com', 'www.instagram.com', 'm.instagram.com']]
 ]);
+const UNSUPPORTED_URL_MESSAGE = 'Only Facebook, TikTok, and Instagram video links are allowed. Other sites, including adult and pornographic sites, are blocked.';
 const PLATFORM_LABEL = {
   facebook: 'Facebook', tiktok: 'TikTok', instagram: 'Instagram'
 };
 
+function logEvent(level, event, fields = {}) {
+  const entry = JSON.stringify({ time: new Date().toISOString(), event, ...fields });
+  console[level](entry);
+}
+
 fs.mkdirSync(TEMP_DIR, { recursive: true });
 app.disable('x-powered-by');
+app.use((req, res, next) => {
+  const startedAt = Date.now();
+  res.on('finish', () => logEvent('log', 'http_request', {
+    method: req.method,
+    path: req.path,
+    status: res.statusCode,
+    durationMs: Date.now() - startedAt
+  }));
+  next();
+});
 app.use(helmet({ contentSecurityPolicy: { directives: {
   defaultSrc: ["'self'"], scriptSrc: ["'self'", 'https://unpkg.com'],
   styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
@@ -32,7 +50,10 @@ app.use(express.static(path.join(__dirname, 'public'), { maxAge: '1h' }));
 
 const downloadLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10,
   standardHeaders: 'draft-7', legacyHeaders: false,
-  handler: (_req, res) => res.status(200).send('<div class="notice error" role="alert">Too many requests. Please wait a few minutes and try again.</div>')
+  handler: (req, res) => {
+    logEvent('warn', 'download_rate_limited', { method: req.method, path: req.path });
+    res.status(200).send('<div class="notice error" role="alert">Too many requests. Please wait a few minutes and try again.</div>');
+  }
 });
 
 function escapeHtml(value) {
@@ -45,9 +66,8 @@ function supportedUrl(raw) {
     const url = new URL(raw.trim());
     if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) return null;
     const hostname = url.hostname.toLowerCase().replace(/\.$/, '');
-    if (![...ALLOWED_HOSTS].some((host) => hostname === host || hostname.endsWith(`.${host}`))) return null;
-    const host = [...ALLOWED_HOSTS].find((item) => hostname === item || hostname.endsWith(`.${item}`));
-    const platform = host === 'fb.watch' || host.includes('facebook') ? 'facebook' : host.includes('tiktok') ? 'tiktok' : 'instagram';
+    const platform = [...PLATFORM_HOSTS].find(([, hosts]) => hosts.includes(hostname))?.[0];
+    if (!platform) return null;
     return { url: url.toString(), platform };
   } catch { return null; }
 }
@@ -75,20 +95,31 @@ function runYtDlp(url, outputBase) {
 app.get('/health', (_req, res) => res.json({ status: 'ok' }));
 app.post('/download', downloadLimiter, async (req, res) => {
   const parsed = supportedUrl(req.body.url);
-  if (!parsed) return res.status(200).send('<div class="notice error" role="alert">Enter a valid video link from Facebook, TikTok, or Instagram.</div>');
+  if (!parsed) {
+    logEvent('warn', 'download_rejected', { reason: 'unsupported_url' });
+    return res.status(200).send(`<div class="notice error" role="alert">${escapeHtml(UNSUPPORTED_URL_MESSAGE)}</div>`);
+  }
   const id = crypto.randomBytes(18).toString('hex');
   const outputBase = path.join(TEMP_DIR, id);
+  const startedAt = Date.now();
+  logEvent('log', 'download_started', { id, platform: parsed.platform });
   try {
     const file = await runYtDlp(parsed.url, outputBase);
     const stat = fs.statSync(file);
     if (stat.size > MAX_BYTES) { fs.rmSync(file, { force: true }); throw new Error(`This video exceeds the ${process.env.MAX_DOWNLOAD_MB || 500} MB limit.`); }
     downloads.set(id, { file, created: Date.now(), platform: parsed.platform });
     const filename = path.basename(file).replace(/\.[^.]+$/, '').replace(/_/g, ' ').slice(0, 90) || 'video';
+    logEvent('log', 'download_succeeded', {
+      id, platform: parsed.platform, bytes: stat.size, durationMs: Date.now() - startedAt
+    });
     return res.send(`<div class="notice success" role="status"><span class="success-icon">✓</span><div><strong>Your video is ready</strong><p>${escapeHtml(PLATFORM_LABEL[parsed.platform])} · ${Math.max(1, Math.round(stat.size / 1024 / 1024))} MB</p><a class="download-link" href="/files/${id}">Download ${escapeHtml(filename)} <span aria-hidden="true">↓</span></a></div></div>`);
   } catch (error) {
     for (const name of fs.readdirSync(TEMP_DIR).filter((entry) => entry.startsWith(id))) fs.rmSync(path.join(TEMP_DIR, name), { force: true });
     const raw = error.message || 'Download failed.';
-    console.error(JSON.stringify({ event: 'download_failed', id, platform: parsed.platform, error: raw.slice(0, 4000) }));
+    const safeError = raw.replace(/https?:\/\/\S+/g, '[url]');
+    logEvent('error', 'download_failed', {
+      id, platform: parsed.platform, durationMs: Date.now() - startedAt, error: safeError.slice(0, 4000)
+    });
     const detail = raw.includes('timed out') ? 'The download took too long. Try a shorter video.' :
       raw.includes('exceeds') ? raw : raw.replace(/\x1b\[[0-9;]*m/g, '').split('\n').map((line) => line.trim()).filter(Boolean).slice(-3).join(' ').slice(0, 500) || 'No details were returned by yt-dlp.';
     return res.status(200).send(`<div class="notice error" role="alert"><strong>Could not download this video.</strong><p>${escapeHtml(detail)}</p><span class="error-reference">Error reference: ${id}</span></div>`);

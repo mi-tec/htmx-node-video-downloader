@@ -4,7 +4,7 @@ Contributions should keep the app small, self-hostable, and accessible on deskto
 
 ## Development
 
-Install Node.js 20+, Python with yt-dlp, and FFmpeg. Then run:
+Install Node.js 26.14.0 LTS or later, Python with yt-dlp, and FFmpeg. Then run:
 
 ```sh
 npm install
